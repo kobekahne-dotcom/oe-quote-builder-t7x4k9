@@ -189,7 +189,7 @@
   <!-- ============ QUOTE EDITOR ============ -->
   <section class="panel active" id="panel-quote">
     <h2 class="ptitle">Build a Quote</h2>
-    <p class="psub">Add each part of the job. Pick one of your rates and enter the size, or type a one-off task with its price.</p>
+    <p class="psub">Add each part of the job. Pick one of your rates and enter the size, or type a one-off task with its price. Everything saves by itself as you type — nothing to remember.</p>
 
     <div class="card">
       <div class="grid2">
@@ -262,7 +262,7 @@
 
     <div class="btnrow">
       <button class="btn primary" id="reviewBtn" style="flex:1;min-width:220px;font-size:1.05rem">Review before sending →</button>
-      <button class="btn subtle" id="clearBtn">Start over</button>
+      <button class="btn subtle" id="clearBtn">New quote</button>
     </div>
   </section>
 
@@ -286,7 +286,7 @@
   <!-- ============ SAVED ============ -->
   <section class="panel" id="panel-saved">
     <h2 class="ptitle">Saved Quotes</h2>
-    <p class="psub">Every finished quote is kept here on this device. Open one to reuse it, or duplicate it for a similar job.</p>
+    <p class="psub">Every quote you work on is saved here automatically as you build it. Open one to keep working on it, or duplicate it for a similar job.</p>
     <div id="savedWrap"></div>
   </section>
 
@@ -300,7 +300,7 @@
     <p style="color:var(--inkdim);font-size:.95rem">This builds your quotes in a couple minutes. Three steps:</p>
     <div class="step"><div class="stepnum">1</div><div><b>CHECK YOUR RATES</b><span>Tap "My Rates". Your prices from past jobs are already loaded — adjust any that aren't right. You only do this once.</span></div></div>
     <div class="step"><div class="stepnum">2</div><div><b>BUILD A QUOTE</b><span>Tap "New Quote". Add each line: pick a rate and type the size (like 446 sq ft), OR type a one-off task and its price. Set the job's city tax.</span></div></div>
-    <div class="step"><div class="stepnum">3</div><div><b>REVIEW &amp; SEND</b><span>Tap "Review", then "Print / Save as PDF" to send it. Every quote is saved so you can reopen or copy it next time.</span></div></div>
+    <div class="step"><div class="stepnum">3</div><div><b>REVIEW &amp; SEND</b><span>Tap "Review", then "Print / Save as PDF" to send it. Everything saves by itself as you work — reopen or copy any job under Saved Quotes.</span></div></div>
     <div class="btnrow"><button class="btn primary" id="welcomeGo" style="flex:1">Got it</button></div>
   </div>
 </div>
@@ -323,7 +323,6 @@
   <div class="reviewbar">
     <button class="btn subtle" id="backBtn">← Back to editing</button>
     <div class="rb">
-      <button class="btn ghost" id="saveQuoteBtn" style="border-color:#fff;color:#fff">Save quote</button>
       <button class="btn primary" id="printBtn" style="background:#fff;color:var(--green)">Print / Save as PDF</button>
     </div>
   </div>
@@ -416,6 +415,30 @@ function newQuote(){
           cust:"", custAddr:"", jobSite:"", lines:[], assume:"", exclude:"", tm:false, tax:""};
 }
 var Q = newQuote();
+
+/* ================= AUTOSAVE (everything, always — no save button) ================= */
+function hasContent(q){
+  return q.lines.length>0 || q.cust!=="" || q.custAddr!=="" || q.jobSite!=="" || q.jobTitle!=="" || q.assume!=="" || q.exclude!=="";
+}
+var autosaveTimer = null;
+function autosave(){ clearTimeout(autosaveTimer); autosaveTimer = setTimeout(doUpsert, 400); }
+function doUpsert(){
+  if(!hasContent(Q)) return;                    // never store empty quotes
+  if(!Q.id) Q.id = "q" + Date.now();
+  Q.savedAt = new Date().toISOString();
+  S.settings.activeQuoteId = Q.id;
+  var snap = JSON.parse(JSON.stringify(Q));
+  snap.totalC = calc(Q.lines, Q.tax).tot;
+  var idx = -1;
+  for(var i=0;i<S.quotes.length;i++){ if(S.quotes[i].id===Q.id){ idx=i; break; } }
+  if(idx>=0) S.quotes[idx] = snap; else S.quotes.unshift(snap);
+  var n = parseInt(Q.number, 10);
+  if(isFinite(n)){
+    if(Q.docType==="Invoice"){ if(n > S.settings.lastInv) S.settings.lastInv = n; }
+    else { if(n > S.settings.lastEst) S.settings.lastEst = n; }
+  }
+  save();
+}
 
 /* ================= TABS ================= */
 document.querySelectorAll(".tabs button").forEach(function(b){
@@ -521,6 +544,7 @@ function renderLines(){
     paintLine(l, d);
   });
   paintTotals();
+  autosave();
 }
 function onLineInput(l, inp, card){
   var f = inp.dataset.f;
@@ -546,6 +570,7 @@ function onLineInput(l, inp, card){
   }
   paintLine(l, card);
   paintTotals();
+  autosave();
 }
 function fillDesc(tpl, qty){
   if(!tpl) return "";
@@ -573,21 +598,22 @@ function paintTotals(){
   document.getElementById("tTax").textContent = money(t.tax);
   document.getElementById("tTot").textContent = money(t.tot);
 }
-document.getElementById("qTax").addEventListener("input", function(e){ Q.tax = e.target.value; paintTotals(); });
+document.getElementById("qTax").addEventListener("input", function(e){ Q.tax = e.target.value; paintTotals(); autosave(); });
 
 /* ================= FORM FIELDS ================= */
 [["qDocType","docType"],["qNumber","number"],["qDate","date"],["qJobTitle","jobTitle"],["qCust","cust"],["qCustAddr","custAddr"],["qJobSite","jobSite"],["qAssume","assume"],["qExclude","exclude"]].forEach(function(p){
   var el = document.getElementById(p[0]);
-  el.addEventListener("input", function(){ Q[p[1]] = el.value; });
+  el.addEventListener("input", function(){ Q[p[1]] = el.value; autosave(); });
   el.addEventListener("change", function(){
     Q[p[1]] = el.value;
     if(p[1]==="docType"){
       // suggest the next number in the right series
       document.getElementById("qNumber").value = Q.number = String(Q.docType==="Invoice" ? S.settings.lastInv+1 : S.settings.lastEst+1);
     }
+    autosave();
   });
 });
-document.getElementById("qTM").addEventListener("change", function(e){ Q.tm = e.target.checked; });
+document.getElementById("qTM").addEventListener("change", function(e){ Q.tm = e.target.checked; autosave(); });
 
 function loadForm(){
   document.getElementById("qDocType").value = Q.docType;
@@ -671,6 +697,13 @@ document.getElementById("reviewBtn").addEventListener("click", function(){
     return;
   }
   bar.classList.remove("show");
+  // reviewed = worth remembering: flush the autosave + learn this job site's tax rate
+  doUpsert();
+  if(isFinite(parseFloat(Q.tax))){
+    var lbl = (Q.jobSite || Q.custAddr || "job").trim().slice(0,28);
+    var dup = S.taxMemo.some(function(m){ return m.rate===String(Q.tax) && m.label===lbl; });
+    if(!dup){ S.taxMemo.unshift({label:lbl, rate:String(Q.tax)}); S.taxMemo = S.taxMemo.slice(0,6); save(); renderTaxChips(); }
+  }
   renderSheet();
   document.getElementById("review").classList.add("open");
   window.scrollTo(0,0);
@@ -680,7 +713,13 @@ document.getElementById("backBtn").addEventListener("click", function(){
 });
 document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
 document.getElementById("clearBtn").addEventListener("click", function(){
-  if(confirm("Start a new blank quote? (Unsaved changes are lost.)")){ Q = newQuote(); loadForm(); }
+  var had = hasContent(Q);
+  clearTimeout(autosaveTimer);
+  doUpsert();                                   // nothing is ever lost — current quote is already saved
+  Q = newQuote();
+  S.settings.activeQuoteId = null; save();
+  loadForm();
+  if(had) toast("New quote started — the last one is in Saved Quotes");
 });
 
 /* ================= THE PRINTABLE SHEET ================= */
@@ -733,29 +772,7 @@ function renderSheet(){
   document.getElementById("sheet").innerHTML = h;
 }
 
-/* ================= SAVE / SAVED LIST ================= */
-document.getElementById("saveQuoteBtn").addEventListener("click", function(){
-  var q = JSON.parse(JSON.stringify(Q));
-  q.id = "q" + Date.now();
-  q.savedAt = new Date().toISOString();
-  var t = calc(q.lines, q.tax);
-  q.totalC = t.tot;
-  S.quotes.unshift(q);
-  var n = parseInt(q.number, 10);
-  if(isFinite(n)){
-    if(q.docType==="Invoice"){ if(n > S.settings.lastInv) S.settings.lastInv = n; }
-    else { if(n > S.settings.lastEst) S.settings.lastEst = n; }
-  }
-  // remember this job site's tax rate as a one-tap chip
-  if(isFinite(parseFloat(q.tax))){
-    var lbl = (q.jobSite || q.custAddr || "job").trim().slice(0,28);
-    var dup = S.taxMemo.some(function(m){ return m.rate===String(q.tax) && m.label===lbl; });
-    if(!dup){ S.taxMemo.unshift({label:lbl, rate:String(q.tax)}); S.taxMemo = S.taxMemo.slice(0,6); }
-  }
-  save();
-  renderTaxChips();
-  toast("Saved — find it under Saved Quotes");
-});
+/* ================= SAVED LIST (auto-populated) ================= */
 function renderSaved(){
   var w = document.getElementById("savedWrap"); w.innerHTML = "";
   if(S.quotes.length===0){ w.innerHTML = '<div class="card" style="text-align:center;color:var(--inkdim)">Nothing saved yet. Build a quote, tap Review, then "Save quote".</div>'; return; }
@@ -768,10 +785,11 @@ function renderSaved(){
       '<button class="btn small ghost" data-a="dup">Duplicate</button>' +
       '<button class="btn small danger" data-a="del">Delete</button></div>';
     d.querySelector('[data-a=open]').addEventListener("click", function(){
-      Q = JSON.parse(JSON.stringify(q)); delete Q.id; delete Q.savedAt; delete Q.totalC;
+      Q = JSON.parse(JSON.stringify(q)); delete Q.totalC;   // keeps the same id — edits update this quote
+      S.settings.activeQuoteId = q.id; save();
       loadForm();
       document.querySelector('.tabs button[data-tab=quote]').click();
-      toast("Loaded " + q.docType + " #" + q.number);
+      toast("Opened " + q.docType + " #" + q.number + " — edits save automatically");
     });
     d.querySelector('[data-a=dup]').addEventListener("click", function(){
       Q = JSON.parse(JSON.stringify(q)); delete Q.id; delete Q.savedAt; delete Q.totalC;
@@ -779,12 +797,14 @@ function renderSaved(){
       var today = new Date();
       Q.date = today.getFullYear() + "-" + String(today.getMonth()+1).padStart(2,"0") + "-" + String(today.getDate()).padStart(2,"0");
       loadForm();
+      doUpsert();                                            // shows up in the list right away, as its own copy
       document.querySelector('.tabs button[data-tab=quote]').click();
       toast("Duplicated as #" + Q.number + " — edit and review");
     });
     d.querySelector('[data-a=del]').addEventListener("click", function(){
       if(confirm("Delete " + q.docType + " #" + q.number + "?")){
         S.quotes = S.quotes.filter(function(x){return x.id!==q.id});
+        if(Q.id === q.id){ clearTimeout(autosaveTimer); Q = newQuote(); S.settings.activeQuoteId = null; loadForm(); }
         save(); renderSaved();
       }
     });
@@ -815,6 +835,15 @@ function toast(msg){
 /* ================= BOOT ================= */
 (function(){
   paintTM();
+  // reopen exactly where he left off — the in-progress quote is always autosaved
+  if(S.settings.activeQuoteId){
+    for(var i=0;i<S.quotes.length;i++){
+      if(S.quotes[i].id === S.settings.activeQuoteId){
+        Q = JSON.parse(JSON.stringify(S.quotes[i])); delete Q.totalC;
+        break;
+      }
+    }
+  }
   loadForm();
   renderTaxChips();
   if(!S.settings.welcomed) openWelcome();
