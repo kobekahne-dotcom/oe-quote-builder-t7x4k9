@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outdoor Escapes — Quote Builder</title>
+<style>
+  :root{
+    --green:#2e4a2a; --greendeep:#22381f; --greenline:#3d5c38;
+    --cream:#f5f1e4; --paper:#fffdf6; --paperline:#d8cfb4;
+    --stone:#8a7a5f; --stonelight:#b7aa8c;
+    --ink:#28271f; --inkdim:#5c584a;
+    --red:#a32222; --redbg:#fbeaea;
+    --ok:#2e6b2e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--cream);color:var(--ink);line-height:1.5;min-height:100vh;min-height:100svh}
+  .serif{font-family:Georgia,'Times New Roman',serif}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:1rem;color:var(--ink);background:var(--paper);border:1.5px solid var(--paperline);border-radius:6px;padding:10px 12px;width:100%}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--green);outline-offset:1px;border-color:var(--green)}
+  textarea{resize:vertical;min-height:64px;line-height:1.5}
+  label{display:block;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--inkdim);margin:0 0 4px}
+
+  /* ===== App header ===== */
+  .apphead{background:var(--green);color:var(--cream);padding:14px 4vw;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .apphead .brand{line-height:1.2}
+  .apphead .brand .b1{font-family:Georgia,serif;font-weight:700;letter-spacing:2.5px;font-size:1.05rem}
+  .apphead .brand .b2{font-size:.75rem;letter-spacing:2px;text-transform:uppercase;opacity:.85}
+  .helpbtn{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(245,241,228,.6);background:transparent;color:var(--cream);font-size:1.25rem;font-weight:700;flex:none}
+  .helpbtn:hover{background:rgba(245,241,228,.15)}
+
+  /* ===== Tabs ===== */
+  .tabs{display:flex;background:var(--greendeep);position:sticky;top:0;z-index:40}
+  .tabs button{flex:1;padding:15px 6px;background:none;border:none;color:rgba(245,241,228,.75);font-weight:700;font-size:.86rem;letter-spacing:1px;text-transform:uppercase;border-bottom:3px solid transparent;min-height:52px}
+  .tabs button.active{color:#fff;border-bottom-color:var(--stonelight);background:rgba(255,255,255,.06)}
+
+  main{max-width:980px;margin:0 auto;padding:26px 4vw 90px}
+  .panel{display:none}
+  .panel.active{display:block}
+  h2.ptitle{font-family:Georgia,serif;font-size:1.5rem;color:var(--green);margin-bottom:4px;line-height:1.25}
+  .psub{color:var(--inkdim);font-size:.95rem;margin-bottom:20px}
+
+  .card{background:var(--paper);border:1.5px solid var(--paperline);border-radius:10px;padding:18px;margin-bottom:16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:8px;border:none;font-weight:700;font-size:.95rem;min-height:48px;transition:.15s}
+  .btn.primary{background:var(--green);color:#fff}
+  .btn.primary:hover{background:var(--greendeep)}
+  .btn.ghost{background:transparent;color:var(--green);border:1.5px solid var(--green)}
+  .btn.ghost:hover{background:var(--green);color:#fff}
+  .btn.subtle{background:#eee7d4;color:var(--ink)}
+  .btn.subtle:hover{background:#e2d8bf}
+  .btn.danger{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+  .btn.danger:hover{background:var(--red);color:#fff}
+  .btn.small{padding:8px 14px;min-height:40px;font-size:.85rem}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+  /* ===== Rates table ===== */
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.rates{width:100%;border-collapse:collapse;min-width:660px}
+  table.rates th{font-size:.74rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--inkdim);text-align:left;padding:8px 8px;border-bottom:2px solid var(--paperline)}
+  table.rates td{padding:8px 8px;border-bottom:1px solid var(--paperline);vertical-align:top}
+  table.rates input,table.rates select{padding:9px 10px}
+  .ratename{min-width:220px}
+  .rateunit{width:120px}
+  .raterate{width:120px}
+  .ratedesc textarea{min-height:44px;font-size:.88rem}
+  .delrate{background:none;border:none;color:var(--red);font-size:1.15rem;padding:8px;min-width:40px;min-height:40px}
+
+  /* ===== Quote editor ===== */
+  .line{background:var(--paper);border:1.5px solid var(--paperline);border-radius:10px;padding:14px;margin-bottom:12px;position:relative}
+  .line.err{border-color:var(--red);background:var(--redbg)}
+  .line .lhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .line .ltype{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:var(--stone)}
+  .line.err .ltype::after{content:" — needs a price";color:var(--red)}
+  .line .lbtns{display:flex;gap:4px}
+  .line .lbtns button{background:none;border:1px solid var(--paperline);border-radius:6px;min-width:38px;min-height:38px;font-size:.95rem;color:var(--inkdim)}
+  .line .lbtns button:hover{border-color:var(--green);color:var(--green)}
+  .line .lbtns button.del:hover{border-color:var(--red);color:var(--red)}
+  .lrow{display:grid;grid-template-columns:2fr 100px 130px 130px;gap:10px;align-items:end}
+  @media(max-width:720px){.lrow{grid-template-columns:1fr 1fr}}
+  .lamount{font-weight:800;font-size:1.05rem;text-align:right;padding:10px 2px;white-space:nowrap}
+  .lfull{margin-top:10px}
+  .addbtns{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 22px}
+
+  .totals{background:var(--green);color:var(--cream);border-radius:10px;padding:18px 20px;margin-top:18px}
+  .totals .trow{display:flex;justify-content:space-between;gap:14px;padding:5px 0;font-size:1rem}
+  .totals .trow.big{font-size:1.3rem;font-weight:800;border-top:1.5px solid rgba(245,241,228,.4);padding-top:10px;margin-top:6px}
+  .taxwrap{display:flex;align-items:center;gap:8px}
+  .taxwrap input{width:90px;text-align:right}
+  .taxnote{font-size:.8rem;opacity:.85;margin-top:6px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{background:rgba(245,241,228,.12);border:1.5px solid rgba(245,241,228,.5);color:var(--cream);border-radius:20px;padding:8px 16px;font-size:.86rem;font-weight:700;min-height:40px}
+  .chip:hover{background:rgba(245,241,228,.28)}
+
+  .checkrow{display:flex;align-items:flex-start;gap:10px;margin-top:8px}
+  .checkrow input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--green)}
+  .checkrow span{font-size:.93rem}
+
+  .warnbar{background:var(--redbg);border:1.5px solid var(--red);color:var(--red);border-radius:8px;padding:12px 14px;font-weight:700;font-size:.92rem;margin:12px 0;display:none}
+  .warnbar.show{display:block}
+
+  /* ===== Welcome / overlays ===== */
+  .overlay{position:fixed;inset:0;background:rgba(30,36,26,.55);z-index:100;display:none;align-items:center;justify-content:center;padding:18px}
+  .overlay.open{display:flex}
+  .modal{background:var(--paper);border-radius:12px;max-width:560px;width:100%;max-height:88vh;max-height:88svh;overflow-y:auto;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .modal h3{font-family:Georgia,serif;color:var(--green);font-size:1.4rem;line-height:1.25;margin-bottom:6px}
+  .modal .step{display:flex;gap:14px;margin:16px 0;align-items:flex-start}
+  .modal .stepnum{flex:none;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .modal .step b{display:block;font-size:.95rem}
+  .modal .step span{font-size:.9rem;color:var(--inkdim)}
+
+  /* ===== Review overlay + printable doc ===== */
+  .review{position:fixed;inset:0;background:var(--cream);z-index:110;display:none;overflow-y:auto}
+  .review.open{display:block}
+  .reviewbar{position:sticky;top:0;background:var(--green);padding:12px 4vw;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;z-index:5}
+  .reviewbar .rb{display:flex;gap:10px;flex-wrap:wrap}
+  .reviewbar .btn{min-height:44px}
+  .sheetwrap{max-width:820px;margin:22px auto 60px;padding:0 3vw}
+  .sheet{background:#fff;color:#222;padding:clamp(22px,5vw,52px);box-shadow:0 8px 40px rgba(0,0,0,.15);font-size:.94rem;line-height:1.55}
+  .sheet .co{text-align:left;line-height:1.4}
+  .sheet .co .cn{font-family:Georgia,serif;font-weight:700;letter-spacing:1.5px;font-size:1.15rem}
+  .sheet .doctitle{font-family:Georgia,serif;font-size:1.6rem;text-align:right;margin-top:-58px;letter-spacing:2px}
+  @media(max-width:560px){.sheet .doctitle{margin-top:8px;text-align:left}}
+  .sheet .meta{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin:24px 0 6px}
+  .sheet .meta .mb{min-width:180px}
+  .sheet .meta label{color:#777;font-size:.68rem}
+  .sheet table.doc{width:100%;border-collapse:collapse;margin-top:18px}
+  .sheet table.doc th{font-size:.7rem;letter-spacing:1.5px;text-transform:uppercase;text-align:left;border-bottom:2px solid #444;padding:6px 6px;color:#444}
+  .sheet table.doc th.r, .sheet table.doc td.r{text-align:right;white-space:nowrap}
+  .sheet table.doc td{padding:10px 6px;border-bottom:1px solid #ddd;vertical-align:top}
+  .sheet .dnote{font-size:.85rem;color:#555;font-style:italic;margin-top:4px}
+  .sheet .blocks{margin-top:20px;font-size:.9rem}
+  .sheet .blocks b{display:block;margin-top:14px}
+  .sheet .sums{margin-left:auto;margin-top:16px;max-width:300px}
+  .sheet .sums .srow{display:flex;justify-content:space-between;padding:4px 0}
+  .sheet .sums .srow.tot{font-weight:800;font-size:1.1rem;border-top:2px solid #444;padding-top:8px;margin-top:4px}
+  .sheet .remit{margin-top:26px;font-size:.9rem}
+  .sheet .sign{margin-top:26px;font-size:.9rem}
+  .sheet .signline{display:flex;gap:40px;margin-top:30px;flex-wrap:wrap}
+  .sheet .signline div{flex:1;min-width:180px;border-top:1.5px solid #444;padding-top:5px;font-size:.8rem;letter-spacing:1px;text-transform:uppercase;color:#555}
+  .sheet .disc{margin-top:22px;font-size:.8rem;color:#666;font-style:italic}
+
+  /* ===== Saved quotes ===== */
+  .savedrow{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--paper);border:1.5px solid var(--paperline);border-radius:10px;padding:14px 16px;margin-bottom:10px;flex-wrap:wrap}
+  .savedrow .sinfo b{font-size:1.02rem}
+  .savedrow .sinfo span{display:block;font-size:.85rem;color:var(--inkdim)}
+  .savedrow .sbtns{display:flex;gap:8px;flex-wrap:wrap}
+
+  .selftest{text-align:center;font-size:.78rem;color:var(--inkdim);margin-top:26px}
+  .selftest b.pass{color:var(--ok)}
+  .selftest b.fail{color:var(--red)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--greendeep);color:#fff;padding:13px 24px;border-radius:8px;font-weight:700;z-index:200;display:none;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+  .toast.show{display:block}
+
+  /* ===== Print: only the sheet ===== */
+  @media print{
+    body *{visibility:hidden}
+    .review, .review *{visibility:hidden}
+    .review.open .sheetwrap, .review.open .sheetwrap *{visibility:visible}
+    .review.open{position:absolute;inset:0;overflow:visible;background:#fff}
+    .sheetwrap{margin:0;max-width:none;padding:0}
+    .sheet{box-shadow:none;padding:0}
+    .reviewbar{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="apphead">
+  <div class="brand">
+    <div class="b1">OUTDOOR ESCAPES</div>
+    <div class="b2">Quote Builder</div>
+  </div>
+  <button class="helpbtn" id="helpBtn" title="How to use" aria-label="Help">?</button>
+</header>
+
+<nav class="tabs">
+  <button data-tab="quote" class="active">New Quote</button>
+  <button data-tab="rates">My Rates</button>
+  <button data-tab="saved">Saved Quotes</button>
+</nav>
+
+<main>
+
+  <!-- ============ QUOTE EDITOR ============ -->
+  <section class="panel active" id="panel-quote">
+    <h2 class="ptitle">Build a Quote</h2>
+    <p class="psub">Add each part of the job. Pick one of your rates and enter the size, or type a one-off task with its price.</p>
+
+    <div class="card">
+      <div class="grid2">
+        <div>
+          <label>Document type</label>
+          <select id="qDocType">
+            <option value="Estimate">Estimate (customer signs to accept)</option>
+            <option value="Invoice">Invoice (billing a finished job)</option>
+          </select>
+        </div>
+        <div>
+          <label>Number</label>
+          <input id="qNumber" inputmode="numeric" placeholder="e.g. 1158">
+        </div>
+        <div>
+          <label>Date</label>
+          <input id="qDate" type="date">
+        </div>
+        <div>
+          <label>Job / PO title (optional)</label>
+          <input id="qJobTitle" placeholder="e.g. Backyard patio &amp; walls">
+        </div>
+        <div>
+          <label>Customer (name)</label>
+          <input id="qCust" placeholder="Last, First">
+        </div>
+        <div>
+          <label>Customer address</label>
+          <input id="qCustAddr" placeholder="Street, City, WA ZIP">
+        </div>
+        <div style="grid-column:1/-1">
+          <label>Job site address</label>
+          <input id="qJobSite" placeholder="Where the work happens (can be the same)">
+        </div>
+      </div>
+    </div>
+
+    <div id="linesWrap"></div>
+
+    <div class="addbtns">
+      <button class="btn primary" id="addUnit">+ Add from My Rates</button>
+      <button class="btn ghost" id="addLump">+ Add one-off task ($)</button>
+      <button class="btn subtle" id="addDisc">− Add discount</button>
+    </div>
+
+    <div class="card">
+      <label>Assumptions (protects you — prints on the quote)</label>
+      <textarea id="qAssume" placeholder="e.g. Existing gravel base material is solid and no settling will occur."></textarea>
+      <div style="height:12px"></div>
+      <label>Exclusions (what's NOT included)</label>
+      <textarea id="qExclude" placeholder="e.g. *Swimming pool&#10;*Hot tub&#10;*Decking/joists/beams"></textarea>
+      <div class="checkrow">
+        <input type="checkbox" id="qTM">
+        <span><b>Add time-&amp;-materials terms</b> — "Additional tasks available on a time-and-materials basis: Labor $<span id="tmSupTxt">85.00</span>/hr supervisor, $<span id="tmLabTxt">70.00</span>/hr laborer; materials &amp; disposal at cost plus <span id="tmMarkTxt">18</span>%." <a href="#" id="tmEdit" style="color:var(--green)">edit values</a></span>
+      </div>
+    </div>
+
+    <div class="totals">
+      <div class="trow"><span>Subtotal</span><b id="tSub">$0.00</b></div>
+      <div class="trow">
+        <span class="taxwrap">Sales tax % <input id="qTax" inputmode="decimal" placeholder="—"></span>
+        <b id="tTax">$0.00</b>
+      </div>
+      <div class="taxnote">Set the tax by the <b>job-site city</b> — Washington taxes by where the job is, not your office. Tap a recent city below (rates change quarterly — double-check now and then).</div>
+      <div class="chips" id="taxChips"></div>
+      <div class="trow big"><span>Total</span><b id="tTot">$0.00</b></div>
+    </div>
+
+    <div class="warnbar" id="warnBar"></div>
+
+    <div class="btnrow">
+      <button class="btn primary" id="reviewBtn" style="flex:1;min-width:220px;font-size:1.05rem">Review before sending →</button>
+      <button class="btn subtle" id="clearBtn">Start over</button>
+    </div>
+  </section>
+
+  <!-- ============ RATES ============ -->
+  <section class="panel" id="panel-rates">
+    <h2 class="ptitle">My Rates</h2>
+    <p class="psub">Your prices, from your own past jobs. Fix any that aren't right — the quote builder only ever uses these numbers. You set these once.</p>
+    <div class="card">
+      <div class="tablewrap">
+        <table class="rates">
+          <thead><tr><th>Service / product</th><th>Unit</th><th>Rate ($)</th><th>Auto-description (optional — [QTY] fills in)</th><th></th></tr></thead>
+          <tbody id="ratesBody"></tbody>
+        </table>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" id="addRate">+ Add a rate</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SAVED ============ -->
+  <section class="panel" id="panel-saved">
+    <h2 class="ptitle">Saved Quotes</h2>
+    <p class="psub">Every finished quote is kept here on this device. Open one to reuse it, or duplicate it for a similar job.</p>
+    <div id="savedWrap"></div>
+  </section>
+
+  <div class="selftest" id="selfTestLine"></div>
+</main>
+
+<!-- ============ WELCOME ============ -->
+<div class="overlay" id="welcome">
+  <div class="modal">
+    <h3>Welcome, Troy.</h3>
+    <p style="color:var(--inkdim);font-size:.95rem">This builds your quotes in a couple minutes. Three steps:</p>
+    <div class="step"><div class="stepnum">1</div><div><b>CHECK YOUR RATES</b><span>Tap "My Rates". Your prices from past jobs are already loaded — adjust any that aren't right. You only do this once.</span></div></div>
+    <div class="step"><div class="stepnum">2</div><div><b>BUILD A QUOTE</b><span>Tap "New Quote". Add each line: pick a rate and type the size (like 446 sq ft), OR type a one-off task and its price. Set the job's city tax.</span></div></div>
+    <div class="step"><div class="stepnum">3</div><div><b>REVIEW &amp; SEND</b><span>Tap "Review", then "Print / Save as PDF" to send it. Every quote is saved so you can reopen or copy it next time.</span></div></div>
+    <div class="btnrow"><button class="btn primary" id="welcomeGo" style="flex:1">Got it</button></div>
+  </div>
+</div>
+
+<!-- ============ T&M SETTINGS ============ -->
+<div class="overlay" id="tmModal">
+  <div class="modal">
+    <h3>Time &amp; Materials values</h3>
+    <div class="grid2" style="margin-top:12px">
+      <div><label>Supervisor $/hr</label><input id="tmSup" inputmode="decimal"></div>
+      <div><label>Laborer $/hr</label><input id="tmLab" inputmode="decimal"></div>
+      <div><label>Materials/disposal markup %</label><input id="tmMark" inputmode="decimal"></div>
+    </div>
+    <div class="btnrow"><button class="btn primary" id="tmSave" style="flex:1">Save</button></div>
+  </div>
+</div>
+
+<!-- ============ REVIEW / PRINT ============ -->
+<div class="review" id="review">
+  <div class="reviewbar">
+    <button class="btn subtle" id="backBtn">← Back to editing</button>
+    <div class="rb">
+      <button class="btn ghost" id="saveQuoteBtn" style="border-color:#fff;color:#fff">Save quote</button>
+      <button class="btn primary" id="printBtn" style="background:#fff;color:var(--green)">Print / Save as PDF</button>
+    </div>
+  </div>
+  <div class="sheetwrap"><div class="sheet" id="sheet"></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= STORAGE ================= */
+var KEY = "oeqb_v1";
+var DEFAULT_RATES = [
+  {id:"r1", name:"Paver patio — Belgard Dimensions 12, DuraFusion finish", unit:"sq ft", rate:31.00,
+   desc:"Install approx. [QTY] square feet of Belgard Dimensions 12 with the DuraFusion finish. Includes the installation of a compacted 5/8\"- crushed gravel base (min. 3\" depth), 1\" depth of sand bedding, pavers, polymeric sand and compaction of the pavers."},
+  {id:"r2", name:"Paver patio — Belgard Dimensions 18, DuraFusion finish", unit:"sq ft", rate:32.57,
+   desc:"Install approx. [QTY] square feet of Belgard Dimensions 18 with the DuraFusion finish. Includes the installation of a compacted 5/8\"- crushed gravel base (min. 3\" depth), 1\" depth of sand bedding, pavers, polymeric sand and compaction of the pavers."},
+  {id:"r3", name:"Paver patio — Belgard Catalina Grana", unit:"sq ft", rate:32.00,
+   desc:"Install approx. [QTY] square feet of Belgard Catalina Grana paver patio."},
+  {id:"r4", name:"Border pavers, 6\" x 12\"", unit:"each", rate:4.02, desc:"([QTY]) 6\" x 12\" border pavers."},
+  {id:"r5", name:"Plant material (landscape beds)", unit:"sq ft", rate:3.00, desc:"Install plant package to cover approx. [QTY] square feet of landscape beds."},
+  {id:"r6", name:"Topsoil", unit:"cu yd", rate:91.00, desc:"Install [QTY] cubic yards of new topsoil."},
+  {id:"r7", name:"Fine bark", unit:"cu yd", rate:104.00, desc:"Install approx. [QTY] cubic yards of new fine bark."},
+  {id:"r8", name:"Hydroseed", unit:"sq ft", rate:0.26, desc:"Install [QTY] square feet of new lawn hydroseed."},
+  {id:"r9", name:"River rock — 4\" stream bed cobble", unit:"ton", rate:162.00, desc:"Install approx. [QTY] tons of 4\" stream bed cobble."},
+  {id:"r10", name:"5/8\"- gravel", unit:"ton", rate:103.00, desc:"Install approx. [QTY] tons of 5/8\"- gravel."},
+  {id:"r11", name:"Steel edging (16' stick)", unit:"stick", rate:184.00, desc:"Install approx. ([QTY]) 16' sticks of steel edging."},
+  {id:"r12", name:"Place rock (large 2-man / small 3-man)", unit:"each", rate:107.00, desc:"Install ([QTY]) large 2 man/small 3 man place rock."},
+  {id:"r13", name:"Tandem column with caps", unit:"each", rate:982.00, desc:"([QTY]) Melville tandem or Ashlar tandem columns with caps."}
+];
+var DEFAULT_TAXMEMO = [ {label:"Olympia", rate:"8.4"}, {label:"Eatonville", rate:"8.1"} ];
+function ensure(d){
+  if(!d.taxMemo) d.taxMemo = JSON.parse(JSON.stringify(DEFAULT_TAXMEMO));
+  return d;
+}
+var S = load();
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){ var d = JSON.parse(raw); if(d && d.rates) return ensure(d); }
+  }catch(e){}
+  return ensure({rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
+          settings:{sup:85.00, lab:70.00, mark:18, welcomed:false, lastEst:1157, lastInv:27923},
+          quotes:[]});
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ================= MONEY (deterministic, cents) ================= */
+function cents(x){ var n = parseFloat(x); return isFinite(n) ? Math.round(n*100) : 0; }
+function money(c){ return "$" + (c/100).toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function lineCents(l){
+  if(l.type === "unit"){
+    var q = parseFloat(l.qty), r = parseFloat(l.rate);
+    if(!isFinite(q) || !isFinite(r)) return 0;
+    return Math.round(q * r * 100);
+  }
+  return cents(l.amount);
+}
+function calc(lines, taxPct){
+  var sub = 0;
+  for(var i=0;i<lines.length;i++) sub += lineCents(lines[i]);
+  var tp = parseFloat(taxPct);
+  var tax = isFinite(tp) ? Math.round(sub * tp / 100) : 0;
+  return {sub:sub, tax:tax, tot:sub+tax};
+}
+
+/* ================= SELF-TESTS (real Outdoor Escapes jobs) ================= */
+function selfTest(){
+  // 1) Invoice #27923 — Luce, Olympia, 8.4%
+  var t1 = calc([
+    {type:"unit", qty:446, rate:31.00},
+    {type:"unit", qty:56, rate:31.00},
+    {type:"unit", qty:120, rate:4.02},
+    {type:"lump", amount:231.91}
+  ], 8.4);
+  var p1 = t1.tot >= 1750000 && t1.tot <= 1770000; // ≈$17.6k band (real: $17,648.42)
+  // 2) Estimate #1157 — Williams, Eatonville, 8.1% — must be EXACT
+  var amts = [378.40,3120.00,19500.00,11250.00,9823.78,18207.63,11311.11,26802.05,63974.00,2255.71,1296.72,3680.00,724.00,8749.00,454.00,11854.48,8155.18,12249.00,3120.00,2745.60,1900.00,510.00];
+  var lines2 = amts.map(function(a){ return {type:"lump", amount:a}; });
+  var t2 = calc(lines2, 8.1);
+  var p2 = (t2.sub === 22206066) && (t2.tax === 1798691) && (t2.tot === 24004757);
+  return {p1:p1, t1:t1, p2:p2, t2:t2, pass: p1 && p2};
+}
+
+/* ================= APP STATE ================= */
+function newQuote(){
+  var today = new Date();
+  var iso = today.getFullYear() + "-" + String(today.getMonth()+1).padStart(2,"0") + "-" + String(today.getDate()).padStart(2,"0");
+  return {docType:"Estimate", number:String(S.settings.lastEst+1), date:iso, jobTitle:"",
+          cust:"", custAddr:"", jobSite:"", lines:[], assume:"", exclude:"", tm:false, tax:""};
+}
+var Q = newQuote();
+
+/* ================= TABS ================= */
+document.querySelectorAll(".tabs button").forEach(function(b){
+  b.addEventListener("click", function(){
+    document.querySelectorAll(".tabs button").forEach(function(x){x.classList.remove("active")});
+    document.querySelectorAll(".panel").forEach(function(x){x.classList.remove("active")});
+    b.classList.add("active");
+    document.getElementById("panel-"+b.dataset.tab).classList.add("active");
+    if(b.dataset.tab==="rates") renderRates();
+    if(b.dataset.tab==="saved") renderSaved();
+  });
+});
+
+/* ================= RATES ================= */
+function renderRates(){
+  var tb = document.getElementById("ratesBody"); tb.innerHTML = "";
+  S.rates.forEach(function(r){
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td class="ratename"><input value="" data-f="name"></td>' +
+      '<td class="rateunit"><input value="" data-f="unit"></td>' +
+      '<td class="raterate"><input inputmode="decimal" value="" data-f="rate"></td>' +
+      '<td class="ratedesc"><textarea data-f="desc"></textarea></td>' +
+      '<td><button class="delrate" title="Delete">✕</button></td>';
+    tr.querySelector('[data-f=name]').value = r.name;
+    tr.querySelector('[data-f=unit]').value = r.unit;
+    tr.querySelector('[data-f=rate]').value = (r.rate===null||r.rate===undefined||r.rate==="") ? "" : String(r.rate);
+    tr.querySelector('[data-f=desc]').value = r.desc || "";
+    tr.querySelectorAll("[data-f]").forEach(function(inp){
+      inp.addEventListener("input", function(){
+        var f = inp.dataset.f;
+        r[f] = (f==="rate") ? (inp.value===""?"":parseFloat(inp.value)) : inp.value;
+        save();
+      });
+    });
+    tr.querySelector(".delrate").addEventListener("click", function(){
+      if(confirm('Delete rate "'+r.name+'"?')){
+        S.rates = S.rates.filter(function(x){return x.id!==r.id});
+        save(); renderRates();
+      }
+    });
+    tb.appendChild(tr);
+  });
+}
+document.getElementById("addRate").addEventListener("click", function(){
+  S.rates.push({id:"r"+Date.now(), name:"", unit:"sq ft", rate:"", desc:""});
+  save(); renderRates();
+  var rows = document.querySelectorAll("#ratesBody tr");
+  rows[rows.length-1].querySelector("input").focus();
+});
+
+/* ================= QUOTE LINES ================= */
+function addLine(type){
+  if(type==="unit") Q.lines.push({type:"unit", rateId:"", qty:"", rate:"", desc:"", note:"", descEdited:false});
+  else if(type==="lump") Q.lines.push({type:"lump", amount:"", desc:"", note:""});
+  else Q.lines.push({type:"lump", amount:"", desc:"Discount", note:"", isDisc:true});
+  renderLines();
+}
+document.getElementById("addUnit").addEventListener("click", function(){ addLine("unit") });
+document.getElementById("addLump").addEventListener("click", function(){ addLine("lump") });
+document.getElementById("addDisc").addEventListener("click", function(){ addLine("disc") });
+
+function renderLines(){
+  var w = document.getElementById("linesWrap"); w.innerHTML = "";
+  Q.lines.forEach(function(l, i){
+    var d = document.createElement("div");
+    d.className = "line";
+    var typeLabel = l.type==="unit" ? "From my rates" : (l.isDisc ? "Discount" : "One-off task");
+    var head = '<div class="lhead"><span class="ltype">Line '+(i+1)+' · '+typeLabel+'</span>' +
+      '<span class="lbtns">' +
+      '<button data-a="up" title="Move up">↑</button>' +
+      '<button data-a="down" title="Move down">↓</button>' +
+      '<button data-a="del" class="del" title="Remove">✕</button></span></div>';
+    var body = "";
+    if(l.type==="unit"){
+      var opts = '<option value="">— pick a rate —</option>';
+      S.rates.forEach(function(r){ opts += '<option value="'+r.id+'"'+(l.rateId===r.id?" selected":"")+'>'+esc(r.name)+' ('+esc(r.unit)+')</option>'; });
+      body =
+        '<div class="lrow">' +
+        '<div><label>Service / product</label><select data-f="rateId">'+opts+'</select></div>' +
+        '<div><label>Qty</label><input data-f="qty" inputmode="decimal" value="'+esc(l.qty)+'"></div>' +
+        '<div><label>Rate $</label><input data-f="rate" inputmode="decimal" value="'+esc(l.rate)+'"></div>' +
+        '<div class="lamount" data-amt></div></div>' +
+        '<div class="lfull"><label>Description (prints on quote)</label><textarea data-f="desc">'+esc(l.desc)+'</textarea></div>' +
+        '<div class="lfull"><label>Note (optional, e.g. "*Note: could be reduced if…")</label><input data-f="note" value="'+esc(l.note)+'"></div>';
+    } else {
+      body =
+        '<div class="lrow" style="grid-template-columns:2fr 160px">' +
+        '<div><label>'+(l.isDisc?"Discount label":"Task description")+'</label><textarea data-f="desc">'+esc(l.desc)+'</textarea></div>' +
+        '<div><label>'+(l.isDisc?"Amount $ (negative)":"Price $")+'</label><input data-f="amount" inputmode="decimal" value="'+esc(l.amount)+'"><div class="lamount" data-amt></div></div></div>' +
+        '<div class="lfull"><label>Note (optional)</label><input data-f="note" value="'+esc(l.note)+'"></div>';
+    }
+    d.innerHTML = head + body;
+    // events
+    d.querySelectorAll("[data-f]").forEach(function(inp){
+      inp.addEventListener("input", function(){ onLineInput(l, inp, d); });
+      inp.addEventListener("change", function(){ onLineInput(l, inp, d); });
+    });
+    d.querySelector('[data-a=up]').addEventListener("click", function(){ if(i>0){ Q.lines.splice(i,1); Q.lines.splice(i-1,0,l); renderLines(); } });
+    d.querySelector('[data-a=down]').addEventListener("click", function(){ if(i<Q.lines.length-1){ Q.lines.splice(i,1); Q.lines.splice(i+1,0,l); renderLines(); } });
+    d.querySelector('[data-a=del]').addEventListener("click", function(){ Q.lines.splice(i,1); renderLines(); });
+    w.appendChild(d);
+    paintLine(l, d);
+  });
+  paintTotals();
+}
+function onLineInput(l, inp, card){
+  var f = inp.dataset.f;
+  if(f==="rateId"){
+    l.rateId = inp.value;
+    var r = S.rates.find(function(x){return x.id===inp.value});
+    if(r){
+      l.rate = (r.rate===""||r.rate===null||r.rate===undefined) ? "" : String(r.rate);
+      if(!l.descEdited){ l.desc = fillDesc(r.desc, l.qty); }
+      card.querySelector('[data-f=rate]').value = l.rate;
+      card.querySelector('[data-f=desc]').value = l.desc;
+    }
+  } else if(f==="qty"){
+    l.qty = inp.value;
+    if(!l.descEdited && l.rateId){
+      var r2 = S.rates.find(function(x){return x.id===l.rateId});
+      if(r2){ l.desc = fillDesc(r2.desc, l.qty); card.querySelector('[data-f=desc]').value = l.desc; }
+    }
+  } else if(f==="desc"){
+    l.desc = inp.value; l.descEdited = true;
+  } else {
+    l[f] = inp.value;
+  }
+  paintLine(l, card);
+  paintTotals();
+}
+function fillDesc(tpl, qty){
+  if(!tpl) return "";
+  return tpl.split("[QTY]").join(qty!=="" && qty!==undefined ? qty : "[QTY]");
+}
+function paintLine(l, card){
+  var c = lineCents(l);
+  var amtEl = card.querySelector("[data-amt]");
+  if(amtEl) amtEl.textContent = money(c);
+  var bad = false;
+  if(l.type==="unit"){
+    var r = parseFloat(l.rate), q = parseFloat(l.qty);
+    bad = !(isFinite(r) && r>0 && isFinite(q) && q>0);
+  } else {
+    bad = !isFinite(parseFloat(l.amount)) || (!l.isDisc && parseFloat(l.amount)===0);
+  }
+  card.classList.toggle("err", bad);
+}
+function esc(s){ if(s===undefined||s===null) return ""; return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+
+/* ================= TOTALS ================= */
+function paintTotals(){
+  var t = calc(Q.lines, Q.tax);
+  document.getElementById("tSub").textContent = money(t.sub);
+  document.getElementById("tTax").textContent = money(t.tax);
+  document.getElementById("tTot").textContent = money(t.tot);
+}
+document.getElementById("qTax").addEventListener("input", function(e){ Q.tax = e.target.value; paintTotals(); });
+
+/* ================= FORM FIELDS ================= */
+[["qDocType","docType"],["qNumber","number"],["qDate","date"],["qJobTitle","jobTitle"],["qCust","cust"],["qCustAddr","custAddr"],["qJobSite","jobSite"],["qAssume","assume"],["qExclude","exclude"]].forEach(function(p){
+  var el = document.getElementById(p[0]);
+  el.addEventListener("input", function(){ Q[p[1]] = el.value; });
+  el.addEventListener("change", function(){
+    Q[p[1]] = el.value;
+    if(p[1]==="docType"){
+      // suggest the next number in the right series
+      document.getElementById("qNumber").value = Q.number = String(Q.docType==="Invoice" ? S.settings.lastInv+1 : S.settings.lastEst+1);
+    }
+  });
+});
+document.getElementById("qTM").addEventListener("change", function(e){ Q.tm = e.target.checked; });
+
+function loadForm(){
+  document.getElementById("qDocType").value = Q.docType;
+  document.getElementById("qNumber").value = Q.number;
+  document.getElementById("qDate").value = Q.date;
+  document.getElementById("qJobTitle").value = Q.jobTitle;
+  document.getElementById("qCust").value = Q.cust;
+  document.getElementById("qCustAddr").value = Q.custAddr;
+  document.getElementById("qJobSite").value = Q.jobSite;
+  document.getElementById("qAssume").value = Q.assume;
+  document.getElementById("qExclude").value = Q.exclude;
+  document.getElementById("qTM").checked = !!Q.tm;
+  document.getElementById("qTax").value = Q.tax;
+  renderLines();
+}
+
+/* ================= T&M SETTINGS ================= */
+function paintTM(){
+  document.getElementById("tmSupTxt").textContent = S.settings.sup.toFixed(2);
+  document.getElementById("tmLabTxt").textContent = S.settings.lab.toFixed(2);
+  document.getElementById("tmMarkTxt").textContent = String(S.settings.mark);
+}
+document.getElementById("tmEdit").addEventListener("click", function(e){
+  e.preventDefault();
+  document.getElementById("tmSup").value = S.settings.sup;
+  document.getElementById("tmLab").value = S.settings.lab;
+  document.getElementById("tmMark").value = S.settings.mark;
+  document.getElementById("tmModal").classList.add("open");
+});
+document.getElementById("tmSave").addEventListener("click", function(){
+  var sup = parseFloat(document.getElementById("tmSup").value);
+  var lab = parseFloat(document.getElementById("tmLab").value);
+  var mk = parseFloat(document.getElementById("tmMark").value);
+  if(isFinite(sup)) S.settings.sup = sup;
+  if(isFinite(lab)) S.settings.lab = lab;
+  if(isFinite(mk)) S.settings.mark = mk;
+  save(); paintTM();
+  document.getElementById("tmModal").classList.remove("open");
+});
+
+/* ================= TAX MEMORY (one-tap recent cities) ================= */
+function renderTaxChips(){
+  var w = document.getElementById("taxChips"); if(!w) return; w.innerHTML = "";
+  S.taxMemo.slice(0,6).forEach(function(m){
+    var b = document.createElement("button");
+    b.className = "chip"; b.textContent = m.label + " · " + m.rate + "%";
+    b.addEventListener("click", function(){
+      document.getElementById("qTax").value = m.rate;
+      Q.tax = m.rate; paintTotals();
+    });
+    w.appendChild(b);
+  });
+}
+
+/* ================= VALIDATE + REVIEW ================= */
+function validate(){
+  var errs = [];
+  if(Q.lines.length===0) errs.push("Add at least one line to the quote.");
+  var badLines = 0;
+  Q.lines.forEach(function(l){
+    if(l.type==="unit"){
+      var r = parseFloat(l.rate), q = parseFloat(l.qty);
+      if(!(isFinite(r) && r>0 && isFinite(q) && q>0)) badLines++;
+    } else {
+      if(!isFinite(parseFloat(l.amount))) badLines++;
+    }
+  });
+  if(badLines>0) errs.push(badLines + " line" + (badLines>1?"s need":" needs") + " a price/quantity (marked in red). Never send a quote with a missing number.");
+  var tp = parseFloat(Q.tax);
+  if(!isFinite(tp)) errs.push("Set the sales tax % for the job-site city (enter 0 only if you're sure).");
+  if(!Q.cust) errs.push("Add the customer's name.");
+  return errs;
+}
+document.getElementById("reviewBtn").addEventListener("click", function(){
+  var errs = validate();
+  var bar = document.getElementById("warnBar");
+  if(errs.length){
+    bar.innerHTML = errs.map(function(e){return "• "+esc(e)}).join("<br>");
+    bar.classList.add("show");
+    bar.scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+  bar.classList.remove("show");
+  renderSheet();
+  document.getElementById("review").classList.add("open");
+  window.scrollTo(0,0);
+});
+document.getElementById("backBtn").addEventListener("click", function(){
+  document.getElementById("review").classList.remove("open");
+});
+document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+document.getElementById("clearBtn").addEventListener("click", function(){
+  if(confirm("Start a new blank quote? (Unsaved changes are lost.)")){ Q = newQuote(); loadForm(); }
+});
+
+/* ================= THE PRINTABLE SHEET ================= */
+function fmtDate(iso){
+  if(!iso) return "";
+  var p = iso.split("-");
+  if(p.length!==3) return iso;
+  return p[1] + "/" + p[2] + "/" + p[0];
+}
+function renderSheet(){
+  var t = calc(Q.lines, Q.tax);
+  var isEst = Q.docType === "Estimate";
+  var h = "";
+  h += '<div class="co"><div class="cn">OUTDOOR ESCAPES, LLC</div>PO Box 1294<br>Enumclaw, WA 98022<br>360-507-3698<br>TROY@OESCAPES.COM</div>';
+  h += '<div class="doctitle serif">' + (isEst ? "Estimate" : "INVOICE") + '</div>';
+  h += '<div class="meta">';
+  h += '<div class="mb"><label>Address</label>' + esc(Q.cust) + (Q.custAddr ? "<br>"+esc(Q.custAddr) : "") + '</div>';
+  h += '<div class="mb"><label>' + (isEst?"Estimate":"Invoice") + ' #</label>' + esc(Q.number) + '<br><label style="margin-top:8px">Date</label>' + esc(fmtDate(Q.date)) + (Q.jobTitle? '<br><label style="margin-top:8px">Job</label>'+esc(Q.jobTitle) : "") + '</div>';
+  h += '<div class="mb"><label>Job site address</label>' + esc(Q.jobSite || Q.custAddr) + '</div>';
+  h += '</div>';
+  h += '<table class="doc"><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>';
+  Q.lines.forEach(function(l, i){
+    var c = lineCents(l);
+    var desc = esc(l.desc).replace(/\n/g,"<br>");
+    var note = l.note ? '<div class="dnote">' + esc(l.note) + '</div>' : "";
+    if(l.type==="unit"){
+      h += '<tr><td>' + (i+1) + ') - ' + desc + note + '</td><td class="r">' + esc(l.qty) + '</td><td class="r">' + money(cents(l.rate)) + '</td><td class="r">' + money(c) + '</td></tr>';
+    } else {
+      h += '<tr><td>' + (i+1) + ') - ' + desc + note + '</td><td class="r"></td><td class="r"></td><td class="r">' + money(c) + '</td></tr>';
+    }
+  });
+  h += '</tbody></table>';
+  h += '<div class="sums">';
+  h += '<div class="srow"><span>SUBTOTAL</span><span>' + money(t.sub) + '</span></div>';
+  h += '<div class="srow"><span>TAX (' + esc(Q.tax) + '%)</span><span>' + money(t.tax) + '</span></div>';
+  h += '<div class="srow tot"><span>TOTAL</span><span>' + money(t.tot) + '</span></div>';
+  if(!isEst) h += '<div class="srow tot" style="border-top:none;padding-top:2px"><span>BALANCE DUE</span><span>' + money(t.tot) + '</span></div>';
+  h += '</div>';
+  var blocks = "";
+  if(Q.exclude) blocks += '<b>Exclusions:</b>' + esc(Q.exclude).replace(/\n/g,"<br>");
+  if(Q.assume) blocks += '<b>Assumptions:</b>' + esc(Q.assume).replace(/\n/g,"<br>");
+  if(Q.tm) blocks += '<b>Additional work:</b>Additional tasks available on a time-and-materials basis: Labor @ $' + S.settings.sup.toFixed(2) + ' per hr/supervisor, $' + S.settings.lab.toFixed(2) + ' per hr/laborer, materials/disposal cost plus ' + S.settings.mark + '%.';
+  if(blocks) h += '<div class="blocks">' + blocks + '</div>';
+  h += '<div class="remit"><b>Payment (Check) can be sent to:</b><br>Outdoor Escapes, LLC<br>PO Box 1294<br>Enumclaw, WA 98022</div>';
+  if(isEst){
+    h += '<div class="sign"><b>Please sign one copy and return to:</b><br>Outdoor Escapes, LLC, PO Box 1294, Enumclaw, WA 98022';
+    h += '<div class="signline"><div>Accepted By</div><div>Accepted Date</div></div></div>';
+  }
+  h += '<div class="disc">This is an estimate, not a binding contract. Final price may change based on site conditions.</div>';
+  document.getElementById("sheet").innerHTML = h;
+}
+
+/* ================= SAVE / SAVED LIST ================= */
+document.getElementById("saveQuoteBtn").addEventListener("click", function(){
+  var q = JSON.parse(JSON.stringify(Q));
+  q.id = "q" + Date.now();
+  q.savedAt = new Date().toISOString();
+  var t = calc(q.lines, q.tax);
+  q.totalC = t.tot;
+  S.quotes.unshift(q);
+  var n = parseInt(q.number, 10);
+  if(isFinite(n)){
+    if(q.docType==="Invoice"){ if(n > S.settings.lastInv) S.settings.lastInv = n; }
+    else { if(n > S.settings.lastEst) S.settings.lastEst = n; }
+  }
+  // remember this job site's tax rate as a one-tap chip
+  if(isFinite(parseFloat(q.tax))){
+    var lbl = (q.jobSite || q.custAddr || "job").trim().slice(0,28);
+    var dup = S.taxMemo.some(function(m){ return m.rate===String(q.tax) && m.label===lbl; });
+    if(!dup){ S.taxMemo.unshift({label:lbl, rate:String(q.tax)}); S.taxMemo = S.taxMemo.slice(0,6); }
+  }
+  save();
+  renderTaxChips();
+  toast("Saved — find it under Saved Quotes");
+});
+function renderSaved(){
+  var w = document.getElementById("savedWrap"); w.innerHTML = "";
+  if(S.quotes.length===0){ w.innerHTML = '<div class="card" style="text-align:center;color:var(--inkdim)">Nothing saved yet. Build a quote, tap Review, then "Save quote".</div>'; return; }
+  S.quotes.forEach(function(q){
+    var d = document.createElement("div");
+    d.className = "savedrow";
+    d.innerHTML = '<div class="sinfo"><b>' + esc(q.docType) + ' #' + esc(q.number) + ' — ' + esc(q.cust || "(no name)") + '</b>' +
+      '<span>' + esc(fmtDate(q.date)) + ' · ' + money(q.totalC||0) + (q.jobSite? ' · '+esc(q.jobSite):'') + '</span></div>' +
+      '<div class="sbtns"><button class="btn small primary" data-a="open">Open</button>' +
+      '<button class="btn small ghost" data-a="dup">Duplicate</button>' +
+      '<button class="btn small danger" data-a="del">Delete</button></div>';
+    d.querySelector('[data-a=open]').addEventListener("click", function(){
+      Q = JSON.parse(JSON.stringify(q)); delete Q.id; delete Q.savedAt; delete Q.totalC;
+      loadForm();
+      document.querySelector('.tabs button[data-tab=quote]').click();
+      toast("Loaded " + q.docType + " #" + q.number);
+    });
+    d.querySelector('[data-a=dup]').addEventListener("click", function(){
+      Q = JSON.parse(JSON.stringify(q)); delete Q.id; delete Q.savedAt; delete Q.totalC;
+      Q.number = String(q.docType==="Invoice" ? S.settings.lastInv+1 : S.settings.lastEst+1);
+      var today = new Date();
+      Q.date = today.getFullYear() + "-" + String(today.getMonth()+1).padStart(2,"0") + "-" + String(today.getDate()).padStart(2,"0");
+      loadForm();
+      document.querySelector('.tabs button[data-tab=quote]').click();
+      toast("Duplicated as #" + Q.number + " — edit and review");
+    });
+    d.querySelector('[data-a=del]').addEventListener("click", function(){
+      if(confirm("Delete " + q.docType + " #" + q.number + "?")){
+        S.quotes = S.quotes.filter(function(x){return x.id!==q.id});
+        save(); renderSaved();
+      }
+    });
+    w.appendChild(d);
+  });
+}
+
+/* ================= WELCOME / HELP ================= */
+function openWelcome(){ document.getElementById("welcome").classList.add("open"); }
+document.getElementById("helpBtn").addEventListener("click", openWelcome);
+document.getElementById("welcomeGo").addEventListener("click", function(){
+  S.settings.welcomed = true; save();
+  document.getElementById("welcome").classList.remove("open");
+});
+document.querySelectorAll(".overlay").forEach(function(ov){
+  ov.addEventListener("click", function(e){ if(e.target===ov) ov.classList.remove("open"); });
+});
+
+/* ================= TOAST ================= */
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+
+/* ================= BOOT ================= */
+(function(){
+  paintTM();
+  loadForm();
+  renderTaxChips();
+  if(!S.settings.welcomed) openWelcome();
+  var st = selfTest();
+  var el = document.getElementById("selfTestLine");
+  if(st.pass){
+    el.innerHTML = 'Math engine self-check: <b class="pass">✓ passed</b> — correctly rebuilds two real Outdoor Escapes jobs (Invoice #27923 &amp; Estimate #1157).';
+  } else {
+    el.innerHTML = 'Math engine self-check: <b class="fail">✗ FAILED — do not use until fixed.</b>';
+  }
+  window.selfTest = selfTest;
+})();
+</script>
+</body>
+</html>
